@@ -1,0 +1,310 @@
+#include "VTKWidget.h"
+#include <vtkRenderWindow.h>
+#include <vtkProperty.h>
+#include <vtkInteractorStyleTrackballCamera.h>
+
+#include <QMouseEvent>
+#include <vtkCellPicker.h>
+#include <vtkGenericOpenGLRenderWindow.h>
+#include <vtkRenderer.h>
+#include <QVTKInteractor.h>
+#include <vtkInteractorStyle.h>
+#include <vtkSphereSource.h>
+#include <vtkActor.h>
+#include <vtkCamera.h>
+#include <vtkProperty.h>
+#include <vtkPolyDataMapper.h>
+#include <vtkNamedColors.h>
+#include <vtkInteractorStyleTrackballCamera.h>
+#include <vtkExtractEdges.h>
+#include <vtkEdgePoints.h>
+#include <vtkCellCenters.h>
+#include <vtkGlyph3D.h>
+#include <vtkGenericRenderWindowInteractor.h>
+#include <BRepBuilderAPI_MakeShape.hxx>
+#include <BRepPrimAPI_MakeBox.hxx>
+#include <TopoDS_Shape.hxx>
+#include <TopExp_Explorer.hxx>
+#include <BRepMesh_IncrementalMesh.hxx>
+#include <Poly_Triangulation.hxx>
+#include <TopoDS_Face.hxx>
+#include <TopoDS.hxx>
+#include <gp_Pln.hxx>
+#include <Geom_Plane.hxx>
+#include <IVtkOCC_Shape.hxx>
+#include <IVtk_IShapeMesher.hxx>
+#include <IVtk_IShapeData.hxx>
+#include <IVtkOCC_ShapeMesher.hxx>
+#include <IVtkTools_ShapeDataSource.hxx>
+#include <IVtkTools_SubPolyDataFilter.hxx>
+#include <BRepFilletAPI_MakeFillet.hxx>
+#include <BRepAlgoAPI_Fuse.hxx>
+#include <STEPControl_Writer.hxx>
+#include <vtkCellPicker.h>
+#include <QVTKOpenGLNativeWidget.h>
+
+//VTKWidget::VTKWidget(QWidget* parent)
+//    : QVTKOpenGLNativeWidget(parent),
+//    mRenderer(vtkSmartPointer<vtkRenderer>::New()),
+//    mRenderWindow(vtkSmartPointer<vtkGenericOpenGLRenderWindow>::New()),
+//    picker(vtkSmartPointer<vtkCellPicker>::New())
+//{
+//    vtkSmartPointer<vtkInteractorStyleTrackballCamera> interactorStyle = vtkSmartPointer<vtkInteractorStyleTrackballCamera>::New();
+//    mInteractor = vtkSmartPointer<QVTKInteractor>::New();
+//    mRenderWindow->AddRenderer(mRenderer);
+//    mInteractor->SetRenderWindow(mRenderWindow);
+//    //this->setRenderWindow(mRenderWindow);
+//    //mRenderWindow->SetInteractor(mInteractor);
+//    //mInteractor = mRenderWindow->GetInteractor();
+//    mInteractor->SetInteractorStyle(interactorStyle);    
+//    picker->SetTolerance(0.001);
+//    mInteractor->Initialize();
+//    mInteractor->SetPicker(picker);
+//    mRenderer->SetBackground(0.26, 0.51, 1.02);
+//
+//
+//}
+
+VTKWidget::VTKWidget(QWidget *parent)
+    : QVTKOpenGLNativeWidget(parent),
+      mRenderer(vtkSmartPointer<vtkRenderer>::New()),
+      picker(vtkSmartPointer<vtkCellPicker>::New())
+{
+    mRenderWindow = this->renderWindow();
+    mRenderWindow->AddRenderer(mRenderer);
+    mInteractor = mRenderWindow->GetInteractor();    
+    mInteractor->Initialize();
+    picker->SetTolerance(0.001);
+    mRenderer->SetBackground(0.26, 0.51, 1.02);
+    
+    
+}
+
+void VTKWidget::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::RightButton) // Right-click event
+    {
+        int x = event->pos().x();
+        int y = this->height() - event->pos().y(); // Convert Qt coords to VTK
+
+        picker->Pick(x, y, 0, mRenderer);
+
+        vtkActor *pickedActor = picker->GetActor();
+        if (pickedActor)
+        {
+            pickedActor->GetProperty()->SetColor(1, 0, 0); // Highlight in red
+            this->renderWindow()->Render(); // ✅ Refresh rendering
+        }
+    }
+
+    QVTKOpenGLNativeWidget::mousePressEvent(event); // ✅ Correct base call
+}
+
+vtkSmartPointer<vtkActor> VTKWidget::CreateCube() {
+    TopoDS_Shape shape = BRepPrimAPI_MakeBox(gp_Pnt(0, 20, 100), 100, 100, 100);
+    BRepFilletAPI_MakeFillet fillet(shape);
+    for (TopExp_Explorer ex(shape, TopAbs_EDGE); ex.More(); ex.Next()) {
+        TopoDS_Edge Edge = TopoDS::Edge(ex.Current());
+        fillet.Add(5, Edge);
+    }
+    TopoDS_Shape blendedBox = fillet.Shape();
+
+    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(blendedBox);
+    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+    dataSource->SetShape(aShape);
+    dataSource->Update();
+
+    //vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+    //dataSource->SetShape(aShape);
+    //dataSource->Update();
+    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    mapper->SetInputData(polyData);
+
+    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
+    actor->SetMapper(mapper);
+
+    return actor;
+
+}
+
+vtkSmartPointer<vtkActor> VTKWidget::CreateUnitFeature()
+{
+    gp_Pnt p1(150, 150, 75);
+    TopoDS_Shape s1 = BRepPrimAPI_MakeBox(300, 200, 200);
+    TopoDS_Shape s2 = BRepPrimAPI_MakeBox(p1, 100, 200, 70);
+    TopoDS_Shape uniteShape = BRepAlgoAPI_Fuse(s1, s2);
+    BRepFilletAPI_MakeFillet fillet(uniteShape);
+    for (TopExp_Explorer ex(uniteShape, TopAbs_EDGE); ex.More(); ex.Next()) {
+        TopoDS_Edge Edge = TopoDS::Edge(ex.Current());
+        fillet.Add(5, Edge);
+    }
+    TopoDS_Shape blendedBox = fillet.Shape();
+
+    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(blendedBox);
+    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+    dataSource->SetShape(aShape);
+    dataSource->Update();
+
+    //vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+    //dataSource->SetShape(aShape);
+    //dataSource->Update();
+    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    mapper->SetInputData(polyData);
+
+    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
+    actor->SetMapper(mapper);
+    VTKWidget::ExportToSTEP(blendedBox, "C:\\Shashi\\OCCA\\QtVtkOcctProject\\build1\\test.step");
+    return actor;
+}
+void VTKWidget::ExportToSTEP(const TopoDS_Shape& shape, const std::string& filename) {
+    STEPControl_Writer writer;
+    writer.Transfer(shape, STEPControl_AsIs);
+    IFSelect_ReturnStatus status = writer.Write(filename.c_str());
+    if (status != IFSelect_RetDone) {
+        std::cerr << "Failed to export STEP file." << std::endl;
+    }
+}
+
+void VTKWidget::DrawSphere()
+{
+    vtkNew<vtkNamedColors> colors;
+
+    // Set the background color.
+    std::array<unsigned char, 4> bkg{ {26, 51, 102, 255} };
+    colors->SetColor("BkgColor", bkg.data());
+
+
+    // Create Cylinder
+    vtkSmartPointer<vtkCylinderSource> cylinderSourve = vtkSmartPointer<vtkCylinderSource>::New();
+    cylinderSourve->SetHeight(10);
+    cylinderSourve->SetRadius(5);
+    cylinderSourve->Update();
+    cylinderSourve->SetResolution(8);
+
+    vtkSmartPointer<vtkPolyDataMapper> sphereMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    sphereMapper->SetInputData(cylinderSourve->GetOutput());
+    vtkSmartPointer<vtkActor> sphere = vtkSmartPointer<vtkActor>::New();
+    sphere->SetMapper(sphereMapper);
+    sphere->GetProperty()->SetColor(
+        colors->GetColor4d("Tomato").GetData());
+
+    // extract edges
+    vtkSmartPointer<vtkExtractEdges> extractEdges = vtkSmartPointer<vtkExtractEdges>::New();
+    extractEdges->SetInputConnection(cylinderSourve->GetOutputPort());
+    extractEdges->Update();
+    vtkSmartPointer<vtkPolyDataMapper> edgesMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    edgesMapper->SetInputData(extractEdges->GetOutput());
+    vtkSmartPointer<vtkActor> edgeActor = vtkSmartPointer<vtkActor>::New();
+    edgeActor->SetMapper(edgesMapper);
+    edgeActor->GetProperty()->SetColor(0.0, 0.0, 0.0);
+    edgeActor->GetProperty()->SetLineWidth(2.0);
+
+
+
+    // To display the edge points of the cylinder, you can extract the points that form the edges and render them as small spheres or dots. 
+    // To do this, you can use the vtkCellCenters filter to extract the points from the edges and then display them using vtkGlyph3D to represent
+    // them as small spheres or points.
+    vtkSmartPointer<vtkCellCenters> cellCentersSource = vtkSmartPointer<vtkCellCenters>::New();
+    cellCentersSource->SetInputConnection(extractEdges->GetOutputPort());
+    cellCentersSource->Update();
+
+    vtkSmartPointer<vtkSphereSource> sphereSource = vtkSmartPointer<vtkSphereSource>::New();
+    sphereSource->SetRadius(0.1);
+
+    vtkSmartPointer<vtkGlyph3D> glyph3D = vtkSmartPointer<vtkGlyph3D>::New();
+    glyph3D->SetInputConnection(cellCentersSource->GetOutputPort());
+    glyph3D->SetSourceConnection(sphereSource->GetOutputPort());
+    glyph3D->Update();
+    vtkSmartPointer<vtkPolyDataMapper> pointMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    pointMapper->SetInputData(glyph3D->GetOutput());
+
+    vtkSmartPointer<vtkActor> pointActor = vtkSmartPointer<vtkActor>::New();
+    pointActor->SetMapper(pointMapper);
+    //pointActor->GetProperty()->SetPointSize(3);
+    pointActor->GetProperty()->SetColor(0.0, 0.0, 0.0);
+    VTKWidget::GetPoints(cylinderSourve, extractEdges);
+    // Add the sphere actor to the OpenGL
+    mRenderer->AddActor(sphere);
+    mRenderer->AddActor(edgeActor);
+    mRenderer->AddActor(pointActor);
+    vtkSmartPointer<vtkActor> occActor = VTKWidget::CreateUnitFeature();
+    //vtkSmartPointer<vtkActor> occActor = CreateCube();
+    mRenderer->AddActor(occActor);
+    //mRenderer->AddActor(startEndPointActor);
+    //mRenderer->SetBackground(colors->GetColor3d("BkgColor").GetData());
+    //mRenderer->AddViewProp(sphere);
+    mRenderer->ResetCamera();
+    mRenderer->GetActiveCamera()->Zoom(1.5);
+  
+}
+
+void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& dimension )
+{
+    gp_Pnt p1(origin[0], origin[1], origin[2]);
+    TopoDS_Shape s1 = BRepPrimAPI_MakeBox(p1, dimension[0], dimension[1], dimension[2]);
+
+    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(s1);
+    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+    dataSource->SetShape(aShape);
+    dataSource->Update();
+    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    mapper->SetInputData(polyData);
+
+    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
+    actor->SetMapper(mapper);
+    mRenderer->AddActor(actor);
+    mRenderer->ResetCamera();
+    //mRenderer->GetActiveCamera()->Zoom(1.5);
+}
+
+void VTKWidget::GetPoints(vtkSmartPointer<vtkCylinderSource>& cylinderSourve, vtkSmartPointer<vtkExtractEdges>& extractEdges) {
+
+    vtkSmartPointer<vtkPolyData> edgePolyData = extractEdges->GetOutput();
+    vtkSmartPointer<vtkPoints> points = edgePolyData->GetPoints();
+    vtkSmartPointer<vtkCellArray> lines = edgePolyData->GetLines();
+    vtkIdType npts;
+    const vtkIdType* pts;
+    // Traverse through the lines
+    lines->InitTraversal();
+    std::vector<std::pair<vtkVector3d, vtkVector3d>> edgePoints;
+    while (lines->GetNextCell(npts, pts))
+    {
+        if (npts == 2)
+        {
+            double p1[3], p2[3];
+            points->GetPoint(pts[0], p1);
+            points->GetPoint(pts[1], p2);
+            edgePoints.emplace_back(vtkVector3d(p1), vtkVector3d(p2));
+            std::cout << "Edge Start: (" << p1[0] << ", " << p1[1] << ", " << p1[2] << ") "
+                << "End: (" << p2[0] << ", " << p2[1] << ", " << p2[2] << ")\n";
+        }
+    }
+    vtkSmartPointer<vtkPoints> startEndPoints = vtkSmartPointer<vtkPoints>::New();
+
+    for (const auto& edgePoint : edgePoints) {
+        startEndPoints->InsertNextPoint(edgePoint.first.GetData());
+        startEndPoints->InsertNextPoint(edgePoint.second.GetData());
+    }
+
+    vtkSmartPointer<vtkPolyData> pointsPolyData = vtkSmartPointer<vtkPolyData>::New();
+    pointsPolyData->SetPoints(startEndPoints);
+    vtkSmartPointer<vtkSphereSource> sphereSource = vtkSmartPointer<vtkSphereSource>::New();
+    sphereSource->SetRadius(0.1);
+
+    vtkSmartPointer<vtkGlyph3D> glyph = vtkSmartPointer<vtkGlyph3D>::New();
+    glyph->SetInputData(pointsPolyData);
+    glyph->SetSourceConnection(sphereSource->GetOutputPort());
+
+    vtkSmartPointer<vtkPolyDataMapper> glyphMapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+    glyphMapper->SetInputConnection(glyph->GetOutputPort());
+
+    vtkSmartPointer<vtkActor> glyphActor = vtkSmartPointer<vtkActor>::New();
+    glyphActor->SetMapper(glyphMapper);
+    glyphActor->GetProperty()->SetColor(1.0, 0.0, 0.0);
+    mRenderer->AddActor(glyphActor);
+
+    //return glyphActor;
+}

@@ -1,0 +1,11 @@
+<RCC>
+    <qresource prefix="/Images">
+        <file>D:/icons/copy.png</file>
+        <file>D:/icons/exit.png</file>
+        <file>D:/icons/new.png</file>
+        <file>D:/icons/open.png</file>
+        <file>D:/icons/paste.png</file>
+        <file>D:/icons/print.png</file>
+        <file>D:/icons/save.png</file>
+    </qresource>
+</RCC>
