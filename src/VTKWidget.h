@@ -38,14 +38,16 @@ public:
     void DrawSphere();
     void CreateBlock(std::vector<double>& origin, std::vector<double>& dimension );
     vtkSmartPointer<vtkRenderWindow> mRenderWindow;
-
+    std::vector<TopoDS_Shape> GetDisplayedShapes() const;
+    bool WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const std::string& filename);
+    std::vector<TopoDS_Shape> OpenSTEPtoShapes(const std::string& filename);
 protected:
     void mousePressEvent(QMouseEvent *event) override; // Override properly
 
 private:
     vtkSmartPointer<vtkRenderer> mRenderer;
     vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
-    
+    std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
     vtkSmartPointer<vtkCellPicker> picker;
 
 };

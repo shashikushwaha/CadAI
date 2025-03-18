@@ -42,6 +42,9 @@
 #include <STEPControl_Writer.hxx>
 #include <vtkCellPicker.h>
 #include <QVTKOpenGLNativeWidget.h>
+#include <vtkRendererCollection.h>
+#include <STEPControl_Reader.hxx>
+#include <TCollection_AsciiString.hxx>
 
 //VTKWidget::VTKWidget(QWidget* parent)
 //    : QVTKOpenGLNativeWidget(parent),
@@ -100,6 +103,63 @@ void VTKWidget::mousePressEvent(QMouseEvent *event)
     QVTKOpenGLNativeWidget::mousePressEvent(event); // ✅ Correct base call
 }
 
+// Retrieve all currently displayed shapes
+std::vector<TopoDS_Shape> VTKWidget::GetDisplayedShapes() const {
+    std::vector<TopoDS_Shape> shapes;
+
+    vtkRendererCollection* renderers = this->renderWindow()->GetRenderers();
+    vtkRenderer* currentRenderer = renderers->GetFirstRenderer();
+
+    if (currentRenderer) {
+        vtkActorCollection* actors = currentRenderer->GetActors();
+        actors->InitTraversal();
+
+        vtkActor* actor;
+        while ((actor = actors->GetNextActor())) {
+            auto it = actorShapeMap.find(actor);
+            if (it != actorShapeMap.end()) {
+                shapes.push_back(it->second);
+            }
+        }
+    }
+    return shapes;
+}
+
+bool VTKWidget::WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const std::string& filename) {
+    STEPControl_Writer writer;
+    for (const auto& shape : shapes) {
+        writer.Transfer(shape, STEPControl_AsIs);
+    }
+
+    if (writer.Write(filename.c_str()) != IFSelect_RetDone) {
+        std::cerr << "Failed to write STEP file: " << filename << std::endl;
+        return false;
+    }
+
+    std::cout << "Successfully wrote STEP file: " << filename << std::endl;
+    return true;
+}
+
+std::vector<TopoDS_Shape> VTKWidget::OpenSTEPtoShapes(const std::string& filename) {
+     std::vector<TopoDS_Shape> shapes;
+    STEPControl_Reader reader;
+    IFSelect_ReturnStatus status = reader.ReadFile(filename.c_str());
+
+
+    if (status != IFSelect_RetDone) {
+        std::cerr << "Failed to open STEP file: " << filename << std::endl;
+    }
+    reader.TransferRoots();
+    for (Standard_Integer i = 1; i <= reader.NbRootsForTransfer(); ++i) {
+        TopoDS_Shape shape = reader.OneShape(); // Get each shape
+        if (!shape.IsNull()) {
+            shapes.push_back(shape); // Add shape to the vector
+        }
+    }
+    std::cout << "Successfully open STEP file: " << filename << std::endl;
+    return shapes;
+}
+
 vtkSmartPointer<vtkActor> VTKWidget::CreateCube() {
     TopoDS_Shape shape = BRepPrimAPI_MakeBox(gp_Pnt(0, 20, 100), 100, 100, 100);
     BRepFilletAPI_MakeFillet fillet(shape);
@@ -123,7 +183,7 @@ vtkSmartPointer<vtkActor> VTKWidget::CreateCube() {
 
     vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
     actor->SetMapper(mapper);
-
+    actorShapeMap[actor.GetPointer()] = shape;
     return actor;
 
 }
@@ -255,8 +315,9 @@ void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& d
 
     vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
     actor->SetMapper(mapper);
+
     mRenderer->AddActor(actor);
-    mRenderer->ResetCamera();
+    actorShapeMap[actor] = s1;
     //mRenderer->GetActiveCamera()->Zoom(1.5);
 }
 

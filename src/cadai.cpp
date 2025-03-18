@@ -1,6 +1,7 @@
 #include "cadai.h"
 #include <ui_cadai.h>
 #include <vector>
+#include <QFileDialog>
 
 CadAI::CadAI(QWidget *parent)
     : QMainWindow(parent)
@@ -38,7 +39,10 @@ void CadAI::on_actionIntersection_triggered()
 
 void CadAI::on_actionImport_triggered()
 {
-
+    QString fileName = QFileDialog::getOpenFileName(this, "select step file");
+    std::vector<TopoDS_Shape> allShapesOnWindow = this->vtkWidget->GetDisplayedShapes();
+    this->vtkWidget->OpenSTEPtoShapes(fileName.toStdString());
+    setWindowTitle(fileName);
 }
 
 
@@ -86,6 +90,16 @@ void CadAI::on_actionCube_triggered()
         std::vector<double> blockDimensions = this->block->GetBlockDimensions();
         this->vtkWidget->CreateBlock(origin, blockDimensions);
     }
+
+}
+
+
+void CadAI::on_actionExport_triggered()
+{
+    QString fileName = QFileDialog::getSaveFileName(this, "Save as");
+    std::vector<TopoDS_Shape> allShapesOnWindow = this->vtkWidget->GetDisplayedShapes();
+    this->vtkWidget->WriteShapesToSTEP(allShapesOnWindow, fileName.toStdString());
+    setWindowTitle(fileName);
 
 }
 

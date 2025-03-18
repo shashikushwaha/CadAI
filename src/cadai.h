@@ -41,6 +41,8 @@ private slots:
     void on_actionClose_2_triggered();
     void on_actionCube_triggered();
 
+    void on_actionExport_triggered();
+
 private:
     Ui::CadAI *ui;
     VTKWidget* vtkWidget;
