@@ -39,9 +39,12 @@ private slots:
     void on_actionExit_triggered();
 
     void on_actionClose_2_triggered();
-    void on_actionCube_triggered();
 
     void on_actionExport_triggered();
+
+    void on_actionBlock_triggered();
+
+    void on_actionFit_2_triggered();
 
 private:
     Ui::CadAI *ui;

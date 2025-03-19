@@ -45,6 +45,7 @@
 #include <vtkRendererCollection.h>
 #include <STEPControl_Reader.hxx>
 #include <TCollection_AsciiString.hxx>
+#include <BRepTools.hxx>
 
 //VTKWidget::VTKWidget(QWidget* parent)
 //    : QVTKOpenGLNativeWidget(parent),
@@ -79,7 +80,9 @@ VTKWidget::VTKWidget(QWidget *parent)
     mInteractor->Initialize();
     picker->SetTolerance(0.001);
     mRenderer->SetBackground(0.26, 0.51, 1.02);
-    
+    // mRenderer->GetActiveCamera()->Zoom(1.5);
+    mRenderer->ResetCamera();
+    mRenderWindow->Render();
     
 }
 
@@ -101,6 +104,19 @@ void VTKWidget::mousePressEvent(QMouseEvent *event)
     }
 
     QVTKOpenGLNativeWidget::mousePressEvent(event); // ✅ Correct base call
+}
+
+void VTKWidget::OpenBrepFile(const std::string& filePath){
+    BRep_Builder builder;
+    std::ifstream file(filePath);
+    if(!file){
+        std::cerr<< "Error : cannot open BRep file : " << filePath << std::endl;
+    }
+    TopoDS_Shape shape;
+    BRepTools::Read(shape, file, builder);
+    std::vector<TopoDS_Shape> shapes;
+    shapes.push_back(shape);
+    AddShapeToRender(shapes);
 }
 
 // Retrieve all currently displayed shapes
@@ -141,7 +157,7 @@ bool VTKWidget::WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const
 }
 
 std::vector<TopoDS_Shape> VTKWidget::OpenSTEPtoShapes(const std::string& filename) {
-     std::vector<TopoDS_Shape> shapes;
+    std::vector<TopoDS_Shape> shapes;
     STEPControl_Reader reader;
     IFSelect_ReturnStatus status = reader.ReadFile(filename.c_str());
 
@@ -156,6 +172,7 @@ std::vector<TopoDS_Shape> VTKWidget::OpenSTEPtoShapes(const std::string& filenam
             shapes.push_back(shape); // Add shape to the vector
         }
     }
+    AddShapeToRender(shapes);
     std::cout << "Successfully open STEP file: " << filename << std::endl;
     return shapes;
 }
@@ -302,23 +319,40 @@ void VTKWidget::DrawSphere()
 
 void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& dimension )
 {
-    gp_Pnt p1(origin[0], origin[1], origin[2]);
+    gp_Pnt p1(origin[0], origin[1],  origin[2]);
     TopoDS_Shape s1 = BRepPrimAPI_MakeBox(p1, dimension[0], dimension[1], dimension[2]);
+    std::vector<TopoDS_Shape> shapes;
+    shapes.push_back(s1);
+    AddShapeToRender(shapes);
 
-    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(s1);
-    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
-    dataSource->SetShape(aShape);
-    dataSource->Update();
-    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
-    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
-    mapper->SetInputData(polyData);
 
-    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
-    actor->SetMapper(mapper);
+}
 
-    mRenderer->AddActor(actor);
-    actorShapeMap[actor] = s1;
-    //mRenderer->GetActiveCamera()->Zoom(1.5);
+void VTKWidget::FitView(){
+    mRenderer->ResetCamera();
+    mRenderWindow->Render();
+}
+
+void VTKWidget::AddShapeToRender(std::vector<TopoDS_Shape>& shapes){
+
+    for (TopoDS_Shape& shape : shapes) {
+        Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(shape);
+        vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+        dataSource->SetShape(aShape);
+        dataSource->Update();
+        vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+        vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+        mapper->SetInputData(polyData);
+
+        vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
+        actor->SetMapper(mapper);
+        mRenderer->AddActor(actor);
+        actorShapeMap[actor] = shape;
+    }
+    mRenderer->ResetCamera();
+    mRenderWindow->Render();
+    FitView();
+    // mRenderer->GetActiveCamera()->Zoom(0.5);
 }
 
 void VTKWidget::GetPoints(vtkSmartPointer<vtkCylinderSource>& cylinderSourve, vtkSmartPointer<vtkExtractEdges>& extractEdges) {

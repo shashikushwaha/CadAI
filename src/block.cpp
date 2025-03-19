@@ -16,7 +16,7 @@ Block::~Block()
 
 std::vector<double> Block::GetOrigin() const {
     std::vector<double> origin;
-    origin.push_back(ui->doubleSpinX->value());
+    origin.push_back(ui->doubleSpinX->text().toDouble());
     origin.push_back(ui->doubleSpinY->value());
     origin.push_back(ui->doubleSpinZ->value());
     return origin;

@@ -41,8 +41,12 @@ public:
     std::vector<TopoDS_Shape> GetDisplayedShapes() const;
     bool WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const std::string& filename);
     std::vector<TopoDS_Shape> OpenSTEPtoShapes(const std::string& filename);
+    void OpenBrepFile(const std::string& filePath);
+    void FitView();
 protected:
-    void mousePressEvent(QMouseEvent *event) override; // Override properly
+    void mousePressEvent(QMouseEvent *event) override;
+    void AddShapeToRender(std::vector<TopoDS_Shape>& shapes);
+
 
 private:
     vtkSmartPointer<vtkRenderer> mRenderer;
