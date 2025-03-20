@@ -31,11 +31,12 @@ class VTKWidget : public QVTKOpenGLNativeWidget
 
 public:
     explicit VTKWidget(QWidget *parent = nullptr);
-    vtkSmartPointer<vtkActor> CreateCube();
+    //vtkSmartPointer<vtkActor> CreateCube();
     vtkSmartPointer<vtkActor> CreateUnitFeature();
     void ExportToSTEP(const TopoDS_Shape& shape, const std::string& filename);
     void GetPoints(vtkSmartPointer<vtkCylinderSource>& cylinderSourve, vtkSmartPointer<vtkExtractEdges>& extractEdges);
     void DrawSphere();
+    void CreateLine();
     void CreateBlock(std::vector<double>& origin, std::vector<double>& dimension );
     vtkSmartPointer<vtkRenderWindow> mRenderWindow;
     std::vector<TopoDS_Shape> GetDisplayedShapes() const;

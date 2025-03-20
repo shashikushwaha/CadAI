@@ -46,6 +46,12 @@
 #include <STEPControl_Reader.hxx>
 #include <TCollection_AsciiString.hxx>
 #include <BRepTools.hxx>
+#include <Geom_Line.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
+#include <gp_Lin.hxx>
+#include <gp_Pnt.hxx>
+#include <gp_Dir.hxx>
+#include <gp_Vec.hxx>
 
 //VTKWidget::VTKWidget(QWidget* parent)
 //    : QVTKOpenGLNativeWidget(parent),
@@ -86,6 +92,47 @@ VTKWidget::VTKWidget(QWidget *parent)
     
 }
 
+//void CollectShapes(const TopoDS_Shape& shape) {
+//    std::cout << "Collecting shapes from BREP file..." << std::endl;
+//
+//    // Explore Solids
+//    for (TopExp_Explorer exp(shape, TopAbs_SOLID); exp.More(); exp.Next()) {
+//        TopoDS_Solid solid = TopoDS::Solid(exp.Current());
+//        std::cout << "Found a Solid." << std::endl;
+//    }
+//
+//    // Explore Shells
+//    for (TopExp_Explorer exp(shape, TopAbs_SHELL); exp.More(); exp.Next()) {
+//        TopoDS_Shell shell = TopoDS::Shell(exp.Current());
+//        std::cout << "Found a Shell." << std::endl;
+//    }
+//
+//    // Explore Faces
+//    for (TopExp_Explorer exp(shape, TopAbs_FACE); exp.More(); exp.Next()) {
+//        TopoDS_Face face = TopoDS::Face(exp.Current());
+//        std::cout << "Found a Face." << std::endl;
+//    }
+//
+//    // Explore Wires
+//    for (TopExp_Explorer exp(shape, TopAbs_WIRE); exp.More(); exp.Next()) {
+//        TopoDS_Wire wire = TopoDS::Wire(exp.Current());
+//        std::cout << "Found a Wire." << std::endl;
+//    }
+//
+//    // Explore Edges
+//    for (TopExp_Explorer exp(shape, TopAbs_EDGE); exp.More(); exp.Next()) {
+//        TopoDS_Edge edge = TopoDS::Edge(exp.Current());
+//        std::cout << "Found an Edge." << std::endl;
+//    }
+//
+//    // Explore Vertices
+//    for (TopExp_Explorer exp(shape, TopAbs_VERTEX); exp.More(); exp.Next()) {
+//        TopoDS_Vertex vertex = TopoDS::Vertex(exp.Current());
+//        std::cout << "Found a Vertex." << std::endl;
+//    }
+//}
+
+
 void VTKWidget::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::RightButton) // Right-click event
@@ -98,12 +145,12 @@ void VTKWidget::mousePressEvent(QMouseEvent *event)
         vtkActor *pickedActor = picker->GetActor();
         if (pickedActor)
         {
-            pickedActor->GetProperty()->SetColor(1, 0, 0); // Highlight in red
-            this->renderWindow()->Render(); // ✅ Refresh rendering
+            pickedActor->GetProperty()->SetColor(1, 0, 0); 
+            this->renderWindow()->Render(); 
         }
     }
 
-    QVTKOpenGLNativeWidget::mousePressEvent(event); // ✅ Correct base call
+    QVTKOpenGLNativeWidget::mousePressEvent(event); 
 }
 
 void VTKWidget::OpenBrepFile(const std::string& filePath){
@@ -177,33 +224,33 @@ std::vector<TopoDS_Shape> VTKWidget::OpenSTEPtoShapes(const std::string& filenam
     return shapes;
 }
 
-vtkSmartPointer<vtkActor> VTKWidget::CreateCube() {
-    TopoDS_Shape shape = BRepPrimAPI_MakeBox(gp_Pnt(0, 20, 100), 100, 100, 100);
-    BRepFilletAPI_MakeFillet fillet(shape);
-    for (TopExp_Explorer ex(shape, TopAbs_EDGE); ex.More(); ex.Next()) {
-        TopoDS_Edge Edge = TopoDS::Edge(ex.Current());
-        fillet.Add(5, Edge);
-    }
-    TopoDS_Shape blendedBox = fillet.Shape();
-
-    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(blendedBox);
-    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
-    dataSource->SetShape(aShape);
-    dataSource->Update();
-
-    //vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
-    //dataSource->SetShape(aShape);
-    //dataSource->Update();
-    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
-    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
-    mapper->SetInputData(polyData);
-
-    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
-    actor->SetMapper(mapper);
-    actorShapeMap[actor.GetPointer()] = shape;
-    return actor;
-
-}
+//vtkSmartPointer<vtkActor> VTKWidget::CreateCube() {
+//    TopoDS_Shape shape = BRepPrimAPI_MakeBox(gp_Pnt(0, 20, 100), 100, 100, 100);
+//    BRepFilletAPI_MakeFillet fillet(shape);
+//    for (TopExp_Explorer ex(shape, TopAbs_EDGE); ex.More(); ex.Next()) {
+//        TopoDS_Edge Edge = TopoDS::Edge(ex.Current());
+//        fillet.Add(5, Edge);
+//    }
+//    TopoDS_Shape blendedBox = fillet.Shape();
+//
+//    Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(blendedBox);
+//    vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+//    dataSource->SetShape(aShape);
+//    dataSource->Update();
+//
+//    //vtkSmartPointer<IVtkTools_ShapeDataSource> dataSource = vtkSmartPointer<IVtkTools_ShapeDataSource>::New();
+//    //dataSource->SetShape(aShape);
+//    //dataSource->Update();
+//    vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+//    vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
+//    mapper->SetInputData(polyData);
+//
+//    vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
+//    actor->SetMapper(mapper);
+//    actorShapeMap[actor.GetPointer()] = shape;
+//    return actor;
+//
+//}
 
 vtkSmartPointer<vtkActor> VTKWidget::CreateUnitFeature()
 {
@@ -317,6 +364,29 @@ void VTKWidget::DrawSphere()
   
 }
 
+void VTKWidget::CreateLine() {
+    gp_Pnt p1(0, 0, 0);
+    gp_Pnt p2(10, 0, 0);
+    Handle(Geom_Line) geomLine = new Geom_Line(p1, gp_Dir(1, 0, 0));
+    TopoDS_Edge edge = BRepBuilderAPI_MakeEdge(geomLine, p1, p2);
+    gp_Pnt origin(0.0, 0.0, 0.0);
+    gp_Dir direction(0.0, 0.0, 1.0);
+    gp_Pnt p3(0, 0, 10);
+    gp_Lin line(origin, direction);
+    TopoDS_Edge edge1 = BRepBuilderAPI_MakeEdge(line, p1, p3);
+
+    gp_Vec vec(p2, p3);        // Vector from p1 to p2
+    gp_Dir dir(vec);           // Convert vector to direction
+
+    gp_Lin line1(p2, dir);
+    TopoDS_Edge edge2 = BRepBuilderAPI_MakeEdge(line1, p2, p3);
+    std::vector<TopoDS_Shape> shapes;
+    shapes.push_back(edge);
+    shapes.push_back(edge1);
+     shapes.push_back(edge2);
+    AddShapeToRender(shapes);
+}
+
 void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& dimension )
 {
     gp_Pnt p1(origin[0], origin[1],  origin[2]);
@@ -324,8 +394,6 @@ void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& d
     std::vector<TopoDS_Shape> shapes;
     shapes.push_back(s1);
     AddShapeToRender(shapes);
-
-
 }
 
 void VTKWidget::FitView(){

@@ -30,8 +30,6 @@ private slots:
 
     void on_actionSave_As_triggered();
 
-    void on_actionClose_triggered();
-
     void on_actionOpen_triggered();
 
     void on_actionNew_triggered();
@@ -45,10 +43,11 @@ private slots:
     void on_actionBlock_triggered();
 
     void on_actionFit_2_triggered();
+    void on_CreateLine_triggered();
 
 private:
     Ui::CadAI *ui;
     VTKWidget* vtkWidget;
-    Block* block;
+    //Block* block;
 };
 #endif // CADAI_H
