@@ -52,7 +52,8 @@ CadAI::CadAI(QWidget *parent)
     // });
 
     // ui->menuHome->addAction(ui->toolBarHome->toggleViewAction());
-    vtkWidget = new VTKWidget(this);
+    vtkWidget = new VTKWidget(ui->centralwidget);
+
     setCentralWidget(vtkWidget);
 }
 
