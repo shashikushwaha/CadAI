@@ -1,0 +1,43 @@
+ 
+# Build files
+/build/
+bin/
+CMakeFiles/
+CMakeCache.txt
+Makefile
+*.out
+*.o
+*.obj
+*.d
+
+# IDE files
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# System files
+.DS_Store   # macOS
+Thumbs.db   # Windows
+
+# Dependency directories
+/lib/
+
+# User-specific files
+.vs/
+.vs2019/
+.vs2017/
+
+# User-specific Visual Studio files
+.vscode/
+*.user
+*.suo
+*.userprefs
+
+# Build directories
+/bin/
+Debug/
+Release/
+x64/
+x86/
