@@ -2,8 +2,20 @@
 #define CADAI_H
 
 #include <QMainWindow>
+#include <QWidget>
+#include <QMouseEvent>
+#include <QVTKOpenGLNativeWidget.h>
+#include <QMouseEvent>
+#include <vtkRenderWindow.h>
+#include <vtkRenderWindowInteractor.h>
+#include <vtkCellPicker.h>
+#include <vtkActor.h>
+#include <vtkRenderer.h>
+#include <vtkGenericRenderWindowInteractor.h>
+#include <QVTKInteractor.h>
 #include "VTKWidget.h"
 #include "block.h"
+#include <memory>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -18,6 +30,8 @@ class CadAI : public QMainWindow
 public:
     CadAI(QWidget *parent = nullptr);
     ~CadAI();
+     Ui::CadAI *ui;
+     vtkSmartPointer<vtkRenderWindow> mRenderWindow;
 
 private slots:
     void on_actionUnite_triggered();
@@ -45,9 +59,15 @@ private slots:
     void on_actionFit_2_triggered();
     void on_CreateLine_triggered();
 
+
+    void on_CreatePoint_triggered();
+
 private:
-    Ui::CadAI *ui;
-    VTKWidget* vtkWidget;
-    //Block* block;
+
+    std::shared_ptr<VTKWidget> vtkWidget;
+    vtkSmartPointer<vtkRenderer> mRenderer;
+    vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
+    std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
+    vtkSmartPointer<vtkCellPicker> picker;
 };
 #endif // CADAI_H

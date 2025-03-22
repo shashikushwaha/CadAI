@@ -1,56 +1,52 @@
 ﻿#ifndef VTKWIDGET_H
 #define VTKWIDGET_H
 
+#include <QMainWindow>
+#include <QWidget>
+#include <QMouseEvent>
 #include <QVTKOpenGLNativeWidget.h>
 #include <QMouseEvent>
-#include <vtkSmartPointer.h>
-#include <vtkRenderer.h>
 #include <vtkRenderWindow.h>
 #include <vtkRenderWindowInteractor.h>
 #include <vtkCellPicker.h>
 #include <vtkActor.h>
-
-#include "VTKWidget.h"
-#include <QMainWindow>
-#include <QWidget>
-#include <QMouseEvent>
-#include <vtkCellPicker.h>
-#include <QVTKOpenGLNativeWidget.h>
 #include <vtkRenderer.h>
-#include <vtkRenderWindow.h>
 #include <vtkGenericRenderWindowInteractor.h>
+#include <QVTKInteractor.h>
+#include "VTKWidget.h"
 #include <vtkSmartPointer.h>
 #include <vtkCylinderSource.h>
 #include <vtkExtractEdges.h>
-#include <QVTKInteractor.h>
+
 #include <TopoDS_Shape.hxx>
 
-class VTKWidget : public QVTKOpenGLNativeWidget
+class VTKWidget
 {
-    Q_OBJECT
 
 public:
-    explicit VTKWidget(QWidget *parent = nullptr);
+    explicit VTKWidget(vtkSmartPointer<vtkRenderWindow>& mRenderWindow, vtkSmartPointer<vtkRenderer>& mRenderer);
+    ~VTKWidget();
     //vtkSmartPointer<vtkActor> CreateCube();
     vtkSmartPointer<vtkActor> CreateUnitFeature();
     void ExportToSTEP(const TopoDS_Shape& shape, const std::string& filename);
     void GetPoints(vtkSmartPointer<vtkCylinderSource>& cylinderSourve, vtkSmartPointer<vtkExtractEdges>& extractEdges);
     void DrawSphere();
     void CreateLine();
-    void CreateBlock(std::vector<double>& origin, std::vector<double>& dimension );
-    vtkSmartPointer<vtkRenderWindow> mRenderWindow;
+    void CreateBlock(std::vector<double>& origin, std::vector<double>& dimension );    
     std::vector<TopoDS_Shape> GetDisplayedShapes() const;
-    bool WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const std::string& filename);
-    std::vector<TopoDS_Shape> OpenSTEPtoShapes(const std::string& filename);
+    bool ExportSTEPFile(const std::vector<TopoDS_Shape>& shapes, const std::string& filename);
+    std::vector<TopoDS_Shape> ImportSTEPFile(const std::string& filename);
     void OpenBrepFile(const std::string& filePath);
     void FitView();
+    void AddShapeToRender(std::vector<TopoDS_Shape>& shapes, float pointSize = 0.0);
 protected:
-    void mousePressEvent(QMouseEvent *event) override;
-    void AddShapeToRender(std::vector<TopoDS_Shape>& shapes);
+    // void mousePressEvent(QMouseEvent *event) override;
+
 
 
 private:
     vtkSmartPointer<vtkRenderer> mRenderer;
+    vtkSmartPointer<vtkRenderWindow> mRenderWindow;
     vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
     std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
     vtkSmartPointer<vtkCellPicker> picker;

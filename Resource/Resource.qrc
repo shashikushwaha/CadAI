@@ -7,5 +7,19 @@
         <file>D:/icons/paste.png</file>
         <file>D:/icons/print.png</file>
         <file>D:/icons/save.png</file>
+        <file>cylinder.png</file>
+        <file>extruder.png</file>
+        <file>D:/icons/close.png</file>
+        <file>D:/icons/combine.png</file>
+        <file>D:/icons/cube.png</file>
+        <file>D:/icons/export.png</file>
+        <file>D:/icons/import.png</file>
+        <file>D:/icons/rec.png</file>
+        <file>D:/icons/spline.png</file>
+        <file>D:/icons/line.png</file>
+        <file>D:/icons/fit.png</file>
+        <file>D:/icons/intersection.png</file>
+        <file>D:/icons/subtract.png</file>
+        <file>D:/icons/point.png</file>
     </qresource>
 </RCC>

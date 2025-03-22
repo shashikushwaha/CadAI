@@ -75,22 +75,25 @@
 //
 //}
 
-VTKWidget::VTKWidget(QWidget *parent)
-    : QVTKOpenGLNativeWidget(parent),
-      mRenderer(vtkSmartPointer<vtkRenderer>::New()),
-      picker(vtkSmartPointer<vtkCellPicker>::New())
-{
-    mRenderWindow = this->renderWindow();
-    mRenderWindow->AddRenderer(mRenderer);
-    mInteractor = mRenderWindow->GetInteractor();    
-    mInteractor->Initialize();
-    picker->SetTolerance(0.001);
-    mRenderer->SetBackground(0.26, 0.51, 1.02);
-    // mRenderer->GetActiveCamera()->Zoom(1.5);
-    mRenderer->ResetCamera();
-    mRenderWindow->Render();
-    
+VTKWidget::VTKWidget(vtkSmartPointer<vtkRenderWindow>& mRenderWindow, vtkSmartPointer<vtkRenderer>& mRenderer) {
+
+    this->mRenderWindow = mRenderWindow;
+    this->mRenderer = mRenderer;
+
 }
+VTKWidget::~VTKWidget(){}
+
+    // mRenderWindow = this->renderWindow();
+    // mRenderWindow->AddRenderer(mRenderer);
+    // mInteractor = mRenderWindow->GetInteractor();
+    // mInteractor->Initialize();
+    // picker->SetTolerance(0.001);
+    // mRenderer->SetBackground(0.26, 0.51, 1.02);
+    // // mRenderer->GetActiveCamera()->Zoom(1.5);
+    // mRenderer->ResetCamera();
+    // mRenderWindow->Render();
+    
+
 
 //void CollectShapes(const TopoDS_Shape& shape) {
 //    std::cout << "Collecting shapes from BREP file..." << std::endl;
@@ -133,25 +136,25 @@ VTKWidget::VTKWidget(QWidget *parent)
 //}
 
 
-void VTKWidget::mousePressEvent(QMouseEvent *event)
-{
-    if (event->button() == Qt::RightButton) // Right-click event
-    {
-        int x = event->pos().x();
-        int y = this->height() - event->pos().y(); // Convert Qt coords to VTK
+// void VTKWidget::mousePressEvent(QMouseEvent *event)
+// {
+//     if (event->button() == Qt::RightButton) // Right-click event
+//     {
+//         int x = event->pos().x();
+//         int y = this->height() - event->pos().y(); // Convert Qt coords to VTK
 
-        picker->Pick(x, y, 0, mRenderer);
+//         picker->Pick(x, y, 0, mRenderer);
 
-        vtkActor *pickedActor = picker->GetActor();
-        if (pickedActor)
-        {
-            pickedActor->GetProperty()->SetColor(1, 0, 0); 
-            this->renderWindow()->Render(); 
-        }
-    }
+//         vtkActor *pickedActor = picker->GetActor();
+//         if (pickedActor)
+//         {
+//             pickedActor->GetProperty()->SetColor(1, 0, 0);
+//             this->renderWindow()->Render();
+//         }
+//     }
 
-    QVTKOpenGLNativeWidget::mousePressEvent(event); 
-}
+//     QVTKOpenGLNativeWidget::mousePressEvent(event);
+// }
 
 void VTKWidget::OpenBrepFile(const std::string& filePath){
     BRep_Builder builder;
@@ -170,7 +173,7 @@ void VTKWidget::OpenBrepFile(const std::string& filePath){
 std::vector<TopoDS_Shape> VTKWidget::GetDisplayedShapes() const {
     std::vector<TopoDS_Shape> shapes;
 
-    vtkRendererCollection* renderers = this->renderWindow()->GetRenderers();
+    vtkRendererCollection* renderers = this->mRenderWindow->GetRenderers();
     vtkRenderer* currentRenderer = renderers->GetFirstRenderer();
 
     if (currentRenderer) {
@@ -188,7 +191,7 @@ std::vector<TopoDS_Shape> VTKWidget::GetDisplayedShapes() const {
     return shapes;
 }
 
-bool VTKWidget::WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const std::string& filename) {
+bool VTKWidget::ExportSTEPFile(const std::vector<TopoDS_Shape>& shapes, const std::string& filename) {
     STEPControl_Writer writer;
     for (const auto& shape : shapes) {
         writer.Transfer(shape, STEPControl_AsIs);
@@ -203,7 +206,7 @@ bool VTKWidget::WriteShapesToSTEP(const std::vector<TopoDS_Shape>& shapes, const
     return true;
 }
 
-std::vector<TopoDS_Shape> VTKWidget::OpenSTEPtoShapes(const std::string& filename) {
+std::vector<TopoDS_Shape> VTKWidget::ImportSTEPFile(const std::string& filename) {
     std::vector<TopoDS_Shape> shapes;
     STEPControl_Reader reader;
     IFSelect_ReturnStatus status = reader.ReadFile(filename.c_str());
@@ -383,9 +386,11 @@ void VTKWidget::CreateLine() {
     std::vector<TopoDS_Shape> shapes;
     shapes.push_back(edge);
     shapes.push_back(edge1);
-     shapes.push_back(edge2);
+    shapes.push_back(edge2);
     AddShapeToRender(shapes);
 }
+
+
 
 void VTKWidget::CreateBlock(std::vector<double>& origin , std::vector<double>& dimension )
 {
@@ -401,7 +406,7 @@ void VTKWidget::FitView(){
     mRenderWindow->Render();
 }
 
-void VTKWidget::AddShapeToRender(std::vector<TopoDS_Shape>& shapes){
+void VTKWidget::AddShapeToRender(std::vector<TopoDS_Shape>& shapes, float pointSize){
 
     for (TopoDS_Shape& shape : shapes) {
         Handle(IVtkOCC_Shape) aShape = new IVtkOCC_Shape(shape);
@@ -414,14 +419,19 @@ void VTKWidget::AddShapeToRender(std::vector<TopoDS_Shape>& shapes){
 
         vtkSmartPointer<vtkActor> actor = vtkSmartPointer<vtkActor>::New();
         actor->SetMapper(mapper);
-        mRenderer->AddActor(actor);
-        actorShapeMap[actor] = shape;
+        if(pointSize != 0.0){
+            actor->GetProperty()->SetPointSize(pointSize);
+        }
+        this->mRenderer->AddActor(actor);
+        this->actorShapeMap[actor] = shape;
     }
-    mRenderer->ResetCamera();
-    mRenderWindow->Render();
+    this->mRenderer->ResetCamera();
+    this->mRenderWindow->Render();
     FitView();
     // mRenderer->GetActiveCamera()->Zoom(0.5);
 }
+
+
 
 void VTKWidget::GetPoints(vtkSmartPointer<vtkCylinderSource>& cylinderSourve, vtkSmartPointer<vtkExtractEdges>& extractEdges) {
 
