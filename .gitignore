@@ -1,6 +1,6 @@
  
 # Build files
-/build/
+/build*/
 bin/
 CMakeFiles/
 CMakeCache.txt
