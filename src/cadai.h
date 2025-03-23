@@ -16,6 +16,7 @@
 #include "VTKWidget.h"
 #include "block.h"
 #include <memory>
+#include <QStandardItemModel>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -62,6 +63,8 @@ private slots:
 
     void on_CreatePoint_triggered();
 
+    void on_tableView_activated(const QModelIndex &index);
+
 private:
 
     std::shared_ptr<VTKWidget> vtkWidget;
@@ -69,5 +72,6 @@ private:
     vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
     std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
     vtkSmartPointer<vtkCellPicker> picker;
+    QStandardItemModel* SetFeatureTableModel();
 };
 #endif // CADAI_H

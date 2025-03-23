@@ -3,11 +3,16 @@
 #include <vector>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QTableView>
 #include <QFrame>
 #include <memory>
 #include <point.h>
 #include <VTKWidget.h>
 #include "DialogPoint.h"
+#include <QSplitter>
+#include <QStandardItemModel>
+#include <QStandardItem>
 
 CadAI::CadAI(QWidget *parent)
     : QMainWindow(parent)
@@ -17,22 +22,45 @@ CadAI::CadAI(QWidget *parent)
 {
     ui->setupUi(this);
 
+    QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
+    splitter->addWidget(ui->frame);
+    splitter->addWidget(ui->openGLWidget);
+    splitter->setSizes({100, 400});
 
-    QHBoxLayout *layout = new QHBoxLayout();
-    layout->addWidget(ui->frame);
-    layout->addWidget(ui->openGLWidget);
+    QHBoxLayout *OpenGlLayout = new QHBoxLayout();
+     OpenGlLayout->addWidget(splitter);
+    // OpenGlLayout->addWidget(ui->frame);
+    // OpenGlLayout->addWidget(ui->openGLWidget);
+    // OpenGlLayout->setStretchFactor(ui->frame, 1);
+    // OpenGlLayout->setStretchFactor(ui->openGLWidget, 4);
+    OpenGlLayout->setContentsMargins(0, 20, 10, 0);
+    ui->centralwidget->setLayout(OpenGlLayout);
 
-
-    layout->setStretch(0, 1);
-    layout->setStretch(1, 4);
-
-    layout->setContentsMargins(0, 0, 0, 0);
-
-    ui->centralwidget->setLayout(layout);
     ui->frame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     ui->openGLWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     ui->openGLWidget->setMinimumSize(0, 0);
     ui->frame->setMinimumSize(0, 0);
+
+    QVBoxLayout *featureTableLayout = new QVBoxLayout();
+    featureTableLayout->setStretch(0,1);
+
+    QTableView *featureTable = new QTableView();
+    featureTable->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // FeatureTableModel *model = new FeatureTableModel(this);
+    featureTable->setModel(this->SetFeatureTableModel());
+    featureTableLayout->addWidget(featureTable);
+    featureTableLayout->setContentsMargins(0,0,0,0);
+    ui->frame->setLayout(featureTableLayout);
+
+    // setCentralWidget(splitter);
+
+    // QVBoxLayout *filterLayout = new QVBoxLayout();
+    // ui->frameMainFilter->setMinimumSize(0, 0);
+    // ui->frameMainFilter->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
+    // filterLayout->addWidget(ui->frameMainFilter);
+    // filterLayout->setStretch(0, 1);
+    // filterLayout->setContentsMargins(0, 0, 0, 0);
+    // ui->centralwidget->setLayout(filterLayout);
 
 
     mRenderWindow = ui->openGLWidget->renderWindow();
@@ -194,5 +222,36 @@ void CadAI::on_CreatePoint_triggered()
         pointObj->CreatePoint(origin[0], origin[1], origin[2]);
     }
 
+}
+
+
+void CadAI::on_tableView_activated(const QModelIndex &index)
+{
+
+}
+
+QStandardItemModel* CadAI::SetFeatureTableModel()
+{
+    QStandardItemModel *model = new QStandardItemModel(3, 2, this);
+    model->setHorizontalHeaderLabels({"Feature", "Layer"});
+
+    // Populate the model with data and set row colors
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 2; ++col) {
+            QStandardItem *item = new QStandardItem(QString("Feature %1 %2").arg(row+1).arg(col+1));
+            model->setItem(row, col, item);
+
+            // Color the entire row differently (e.g., set alternate row colors)
+            if (row % 2 == 0) {
+                // Even rows: Set light blue color for entire row
+                item->setBackground(QBrush(Qt::lightGray));  // Set background color for the item
+            } else {
+                // Odd rows: Set light green color for entire row
+                item->setBackground(QBrush(Qt::green));  // Set background color for the item
+            }
+        }
+    }
+
+    return model;
 }
 
