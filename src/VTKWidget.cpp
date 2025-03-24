@@ -3,7 +3,7 @@
 #include <vtkProperty.h>
 #include <vtkInteractorStyleTrackballCamera.h>
 
-#include <QMouseEvent>
+
 #include <vtkCellPicker.h>
 #include <vtkGenericOpenGLRenderWindow.h>
 #include <vtkRenderer.h>
@@ -414,6 +414,7 @@ void VTKWidget::AddShapeToRender(std::vector<TopoDS_Shape>& shapes, float pointS
         dataSource->SetShape(aShape);
         dataSource->Update();
         vtkSmartPointer<vtkPolyData>  polyData = dataSource->GetOutput();
+
         vtkSmartPointer<vtkPolyDataMapper> mapper = vtkSmartPointer<vtkPolyDataMapper>::New();
         mapper->SetInputData(polyData);
 

@@ -13,6 +13,12 @@
 #include <QSplitter>
 #include <QStandardItemModel>
 #include <QStandardItem>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
+#include <QMouseEvent>
+#include <vtkCellPicker.h>
+#include <vtkProperty.h>
+
 
 CadAI::CadAI(QWidget *parent)
     : QMainWindow(parent)
@@ -28,11 +34,8 @@ CadAI::CadAI(QWidget *parent)
     splitter->setSizes({100, 400});
 
     QHBoxLayout *OpenGlLayout = new QHBoxLayout();
-     OpenGlLayout->addWidget(splitter);
-    // OpenGlLayout->addWidget(ui->frame);
-    // OpenGlLayout->addWidget(ui->openGLWidget);
-    // OpenGlLayout->setStretchFactor(ui->frame, 1);
-    // OpenGlLayout->setStretchFactor(ui->openGLWidget, 4);
+    OpenGlLayout->addWidget(splitter);
+
     OpenGlLayout->setContentsMargins(0, 20, 10, 0);
     ui->centralwidget->setLayout(OpenGlLayout);
 
@@ -44,24 +47,29 @@ CadAI::CadAI(QWidget *parent)
     QVBoxLayout *featureTableLayout = new QVBoxLayout();
     featureTableLayout->setStretch(0,1);
 
-    QTableView *featureTable = new QTableView();
-    featureTable->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    // FeatureTableModel *model = new FeatureTableModel(this);
-    featureTable->setModel(this->SetFeatureTableModel());
-    featureTableLayout->addWidget(featureTable);
+    QTreeWidget *treeWidgetNavigator = new QTreeWidget(this);
+    treeWidgetNavigator->setHeaderLabels({"Name", "Type"});
+
+    QTreeWidgetItem *parentItem = new QTreeWidgetItem(treeWidgetNavigator);
+    parentItem->setText(0, "Model History");
+    parentItem->setText(1, "Layer");
+
+    QTreeWidgetItem *childItem = new QTreeWidgetItem(parentItem);
+    childItem->setText(0, "Datum Coordinate system");
+    childItem->setText(1, "1");
+    childItem->setFlags(childItem->flags() | Qt::ItemIsEditable);
+
+    QTreeWidgetItem *childItem1 = new QTreeWidgetItem(parentItem);
+    childItem1->setText(0, "Block(1)");
+    childItem1->setText(1, "1");
+    childItem1->setFlags(childItem->flags() | Qt::ItemIsEditable);
+
+    treeWidgetNavigator->addTopLevelItem(parentItem);
+    // navigationTree->
+
+    featureTableLayout->addWidget(treeWidgetNavigator);
     featureTableLayout->setContentsMargins(0,0,0,0);
     ui->frame->setLayout(featureTableLayout);
-
-    // setCentralWidget(splitter);
-
-    // QVBoxLayout *filterLayout = new QVBoxLayout();
-    // ui->frameMainFilter->setMinimumSize(0, 0);
-    // ui->frameMainFilter->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::MinimumExpanding);
-    // filterLayout->addWidget(ui->frameMainFilter);
-    // filterLayout->setStretch(0, 1);
-    // filterLayout->setContentsMargins(0, 0, 0, 0);
-    // ui->centralwidget->setLayout(filterLayout);
-
 
     mRenderWindow = ui->openGLWidget->renderWindow();
     mRenderWindow->AddRenderer(mRenderer);
@@ -69,7 +77,6 @@ CadAI::CadAI(QWidget *parent)
     mInteractor->Initialize();
     picker->SetTolerance(0.001);
     mRenderer->SetBackground(0.26, 0.51, 1.02);
-    // mRenderer->GetActiveCamera()->Zoom(1.5);
     mRenderer->ResetCamera();
     mRenderWindow->Render();
 
@@ -108,6 +115,8 @@ CadAI::CadAI(QWidget *parent)
         }
     });
 
+    // Connect the left mouse button press event to the handler
+    mInteractor->AddObserver(vtkCommand::LeftButtonPressEvent, this, &CadAI::OnLeftMouseClick);
    this->vtkWidget = std::make_shared<VTKWidget>(this->mRenderWindow, this->mRenderer);
 }
 
@@ -115,6 +124,26 @@ CadAI::~CadAI()
 {
     delete ui;
 }
+
+// void CadAI::mousePressEvent(QMouseEvent *event)
+// {
+//     if (event->button() == Qt::RightButton) // Right-click event
+//     {
+//         int x = event->pos().x();
+//         int y = this->height() - event->pos().y(); // Convert Qt coords to VTK
+
+//         this->picker->Pick(x, y, 0, mRenderer);
+
+//         vtkActor *pickedActor = picker->GetActor();
+//         if (pickedActor)
+//         {
+//             pickedActor->GetProperty()->SetColor(1, 0, 0);
+//             mRenderWindow()->Render();
+//         }
+//     }
+//     // QVTKOpenGLNativeWidget *vtk = new QVTKOpenGLNativeWidget(this);
+//     // vtk->mousePressEvent(event);
+// }
 
 void CadAI::on_actionUnite_triggered()
 {
@@ -230,28 +259,27 @@ void CadAI::on_tableView_activated(const QModelIndex &index)
 
 }
 
-QStandardItemModel* CadAI::SetFeatureTableModel()
+void CadAI::OnLeftMouseClick()
 {
-    QStandardItemModel *model = new QStandardItemModel(3, 2, this);
-    model->setHorizontalHeaderLabels({"Feature", "Layer"});
+    // Get the mouse click position from the interactor
+    int* clickPos = mInteractor->GetEventPosition();
 
-    // Populate the model with data and set row colors
-    for (int row = 0; row < 3; ++row) {
-        for (int col = 0; col < 2; ++col) {
-            QStandardItem *item = new QStandardItem(QString("Feature %1 %2").arg(row+1).arg(col+1));
-            model->setItem(row, col, item);
+    // Perform the picking at the mouse click position
+    picker->Pick(clickPos[0], clickPos[1], 0, mRenderer);
 
-            // Color the entire row differently (e.g., set alternate row colors)
-            if (row % 2 == 0) {
-                // Even rows: Set light blue color for entire row
-                item->setBackground(QBrush(Qt::lightGray));  // Set background color for the item
-            } else {
-                // Odd rows: Set light green color for entire row
-                item->setBackground(QBrush(Qt::green));  // Set background color for the item
-            }
+    // Check if an actor was picked
+    vtkActor* pickedActor = vtkActor::SafeDownCast(picker->GetActor());
+    if (pickedActor)
+    {
+        if(ui->comboBoxFilterTopoDs->currentText() == "Solid"){
+            pickedActor->GetProperty()->SetColor(1, 0, 0);
         }
-    }
 
-    return model;
+    }
+    else
+    {
+        std::cout << "No actor picked!" << std::endl;
+    }
 }
+
 

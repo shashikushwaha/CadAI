@@ -3,7 +3,6 @@
 
 #include <QMainWindow>
 #include <QWidget>
-#include <QMouseEvent>
 #include <QVTKOpenGLNativeWidget.h>
 #include <QMouseEvent>
 #include <vtkRenderWindow.h>
@@ -17,6 +16,7 @@
 #include "block.h"
 #include <memory>
 #include <QStandardItemModel>
+
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -34,7 +34,11 @@ public:
      Ui::CadAI *ui;
      vtkSmartPointer<vtkRenderWindow> mRenderWindow;
 
-private slots:
+
+ protected:
+        // void mousePressEvent(QMouseEvent *event);
+
+ private slots:
     void on_actionUnite_triggered();
 
     void on_actionSubtract_triggered();
@@ -72,6 +76,6 @@ private:
     vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
     std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
     vtkSmartPointer<vtkCellPicker> picker;
-    QStandardItemModel* SetFeatureTableModel();
+    void OnLeftMouseClick();
 };
 #endif // CADAI_H

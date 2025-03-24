@@ -3,9 +3,8 @@
 
 #include <QMainWindow>
 #include <QWidget>
-#include <QMouseEvent>
+
 #include <QVTKOpenGLNativeWidget.h>
-#include <QMouseEvent>
 #include <vtkRenderWindow.h>
 #include <vtkRenderWindowInteractor.h>
 #include <vtkCellPicker.h>
