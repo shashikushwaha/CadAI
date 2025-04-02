@@ -9,12 +9,10 @@
 #include <AIS_Shape.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Vertex.hxx>
-#include <memory>
-#include <VTKWidget.h>
 
-Point::Point(std::shared_ptr<VTKWidget> vtkWidget1) {
 
-    this->vtkWidget = vtkWidget1;
+Point::Point() {
+
 }
 
 Point::~Point()
@@ -22,11 +20,11 @@ Point::~Point()
 
 }
 
-void Point::CreatePoint(const double x, const double y, const double z)
+std::vector<TopoDS_Shape> Point::CreatePoint(const double x, const double y, const double z)
 {
     gp_Pnt point(x,y,z);
     TopoDS_Vertex pointShape = BRepBuilderAPI_MakeVertex(point);
     std::vector<TopoDS_Shape> shapes;
     shapes.push_back(pointShape);
-    this->vtkWidget->AddShapeToRender(shapes, 5);
+    return shapes;
 }

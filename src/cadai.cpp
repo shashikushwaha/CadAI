@@ -8,7 +8,6 @@
 #include <QFrame>
 #include <memory>
 #include <point.h>
-#include <VTKWidget.h>
 #include "DialogPoint.h"
 #include <QSplitter>
 #include <QStandardItemModel>
@@ -18,21 +17,27 @@
 #include <QMouseEvent>
 #include <vtkCellPicker.h>
 #include <vtkProperty.h>
+#include "OpenCascadeWidget.h"
+#include <WNT_Window.hxx>
+#include <OpenGl_GraphicDriver.hxx>
+#include <Xw_Window.hxx>
+#include <BRepTools.hxx>
 
 
 CadAI::CadAI(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::CadAI)
-    , mRenderer(vtkSmartPointer<vtkRenderer>::New())
-    , picker(vtkSmartPointer<vtkCellPicker>::New())
 {
+
     ui->setupUi(this);
 
     QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
+    this->openCascadeWidget = new OpenCascadeWidget(this);
+    //update();
+    //qApp->processEvents();
     splitter->addWidget(ui->frame);
-    splitter->addWidget(ui->openGLWidget);
-    splitter->setSizes({100, 400});
-
+    splitter->addWidget(this->openCascadeWidget);
+    splitter->setSizes({ 100, 400 });
     QHBoxLayout *OpenGlLayout = new QHBoxLayout();
     OpenGlLayout->addWidget(splitter);
 
@@ -40,8 +45,6 @@ CadAI::CadAI(QWidget *parent)
     ui->centralwidget->setLayout(OpenGlLayout);
 
     ui->frame->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ui->openGLWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    ui->openGLWidget->setMinimumSize(0, 0);
     ui->frame->setMinimumSize(0, 0);
 
     QVBoxLayout *featureTableLayout = new QVBoxLayout();
@@ -65,21 +68,12 @@ CadAI::CadAI(QWidget *parent)
     childItem1->setFlags(childItem->flags() | Qt::ItemIsEditable);
 
     treeWidgetNavigator->addTopLevelItem(parentItem);
-    // navigationTree->
 
     featureTableLayout->addWidget(treeWidgetNavigator);
     featureTableLayout->setContentsMargins(0,0,0,0);
     ui->frame->setLayout(featureTableLayout);
 
-    mRenderWindow = ui->openGLWidget->renderWindow();
-    mRenderWindow->AddRenderer(mRenderer);
-    mInteractor = mRenderWindow->GetInteractor();
-    mInteractor->Initialize();
-    picker->SetTolerance(0.001);
-    mRenderer->SetBackground(0.26, 0.51, 1.02);
-    mRenderer->ResetCamera();
-    mRenderWindow->Render();
-
+    setCentralWidget(ui->centralwidget);
     ui->toolBarHome->hide();
     ui->toolBarFile->show();
     ui->toolBarCurve->hide();
@@ -115,9 +109,6 @@ CadAI::CadAI(QWidget *parent)
         }
     });
 
-    // Connect the left mouse button press event to the handler
-    mInteractor->AddObserver(vtkCommand::LeftButtonPressEvent, this, &CadAI::OnLeftMouseClick);
-   this->vtkWidget = std::make_shared<VTKWidget>(this->mRenderWindow, this->mRenderer);
 }
 
 CadAI::~CadAI()
@@ -125,29 +116,9 @@ CadAI::~CadAI()
     delete ui;
 }
 
-// void CadAI::mousePressEvent(QMouseEvent *event)
-// {
-//     if (event->button() == Qt::RightButton) // Right-click event
-//     {
-//         int x = event->pos().x();
-//         int y = this->height() - event->pos().y(); // Convert Qt coords to VTK
-
-//         this->picker->Pick(x, y, 0, mRenderer);
-
-//         vtkActor *pickedActor = picker->GetActor();
-//         if (pickedActor)
-//         {
-//             pickedActor->GetProperty()->SetColor(1, 0, 0);
-//             mRenderWindow()->Render();
-//         }
-//     }
-//     // QVTKOpenGLNativeWidget *vtk = new QVTKOpenGLNativeWidget(this);
-//     // vtk->mousePressEvent(event);
-// }
-
 void CadAI::on_actionUnite_triggered()
 {
-    this->vtkWidget->DrawSphere();
+    //this->vtkWidget->DrawSphere();
 }
 
 
@@ -165,10 +136,10 @@ void CadAI::on_actionIntersection_triggered()
 
 void CadAI::on_actionImport_triggered()
 {
-    QString fileName = QFileDialog::getOpenFileName(this, "select step file", QDir::homePath(), "STEP Files(*.step *.stp)");
-    setWindowTitle(fileName);
-    this->vtkWidget->ImportSTEPFile(fileName.toStdString());
-    ui->statusbar->showMessage("STEP file imported successfully." + fileName);
+    //QString fileName = QFileDialog::getOpenFileName(this, "select step file", QDir::homePath(), "STEP Files(*.step *.stp)");
+    //setWindowTitle(fileName);
+    //this->openCascadeWidget->ImportSTEPFile(fileName.toStdString());
+    //ui->statusbar->showMessage("STEP file imported successfully." + fileName);
 
 }
 
@@ -183,17 +154,17 @@ void CadAI::on_actionOpen_triggered()
 {
     QString fileName = QFileDialog::getOpenFileName(this, "select Brep file", QDir::homePath(), "BRep Files(*.brep)");
     setWindowTitle(fileName);
-    this->vtkWidget->OpenBrepFile(fileName.toStdString());
+    this->openCascadeWidget->OpenBrepFile(fileName.toStdString());
     ui->statusbar->showMessage("The file opened successfully. " + fileName);
 }
 
 
 void CadAI::on_actionNew_triggered()
 {
-    this->mRenderer->RemoveAllViewProps();
-    this->mRenderer->ResetCamera();
-    this->mRenderWindow->Render();
-    this->ui->openGLWidget->update();
+    //this->mRenderer->RemoveAllViewProps();
+    //this->mRenderer->ResetCamera();
+    //this->mRenderWindow->Render();
+    //this->ui->openGLWidget->update();
 }
 
 
@@ -210,11 +181,11 @@ void CadAI::on_actionClose_2_triggered()
 
 void CadAI::on_actionExport_triggered()
 {
-    QString fileName = QFileDialog::getSaveFileName(this, "Save as");
-    setWindowTitle(fileName);
-    std::vector<TopoDS_Shape> allShapesOnWindow = this->vtkWidget->GetDisplayedShapes();
-    this->vtkWidget->ExportSTEPFile(allShapesOnWindow, fileName.toStdString());
-    ui->statusbar->showMessage("The file saved successfully. " + fileName);
+    //QString fileName = QFileDialog::getSaveFileName(this, "Save as");
+    //setWindowTitle(fileName);
+    //std::vector<TopoDS_Shape> allShapesOnWindow = this->openCascadeWidget->GetDisplayedShapes();
+    //this->vtkWidget->ExportSTEPFile(allShapesOnWindow, fileName.toStdString());
+    //ui->statusbar->showMessage("The file saved successfully. " + fileName);
 }
 
 
@@ -224,7 +195,13 @@ void CadAI::on_actionBlock_triggered()
     if(block->exec() == QDialog::Accepted){
         std::vector<double> origin = block->GetOrigin();
         std::vector<double> blockDimensions = block->GetBlockDimensions();
-        this->vtkWidget->CreateBlock(origin, blockDimensions);
+        gp_Pnt p1(origin[0], origin[1], origin[2]);
+        TopoDS_Shape s1 = BRepPrimAPI_MakeBox(p1, blockDimensions[0], blockDimensions[1], blockDimensions[2]);
+        std::vector< TopoDS_Shape> shapes;
+        shapes.push_back(s1);
+        this->openCascadeWidget->DisplayShape(shapes);
+        //qApp->processEvents();
+
         ui->statusbar->showMessage("Block Created.");
     }   
 }
@@ -232,13 +209,14 @@ void CadAI::on_actionBlock_triggered()
 
 void CadAI::on_actionFit_2_triggered()
 {
-    this->vtkWidget->FitView();
-    ui->statusbar->showMessage("Fit View.");
+ /*   this->vtkWidget->FitView();
+    ui->statusbar->showMessage("Fit View.");*/
 }
 
 void CadAI::on_CreateLine_triggered()
 {
-    this->vtkWidget->CreateLine();
+    auto shapes = this->openCascadeWidget->CreateLine();
+    this->openCascadeWidget->DisplayShape(shapes);
 }
 
 
@@ -247,8 +225,9 @@ void CadAI::on_CreatePoint_triggered()
     std::unique_ptr<DialogPoint> dialogPoint = std::make_unique<DialogPoint>(this);
     if(dialogPoint->exec() == QDialog::Accepted) {
         std::vector<double> origin = dialogPoint->GetOrigin();
-        std::unique_ptr<Point> pointObj = std::make_unique<Point>(this->vtkWidget);
-        pointObj->CreatePoint(origin[0], origin[1], origin[2]);
+        std::unique_ptr<Point> pointObj = std::make_unique<Point>();
+        auto shapes =pointObj->CreatePoint(origin[0], origin[1], origin[2]);
+        this->openCascadeWidget->DisplayShape(shapes);
     }
 
 }
@@ -259,27 +238,36 @@ void CadAI::on_tableView_activated(const QModelIndex &index)
 
 }
 
-void CadAI::OnLeftMouseClick()
-{
-    // Get the mouse click position from the interactor
-    int* clickPos = mInteractor->GetEventPosition();
+//void CadAI::OnLeftMouseClick()
+//{
+    //// Get the mouse click position from the interactor
+    //int* clickPos = mInteractor->GetEventPosition();
 
-    // Perform the picking at the mouse click position
-    picker->Pick(clickPos[0], clickPos[1], 0, mRenderer);
+    //// Perform the picking at the mouse click position
+    //picker->Pick(clickPos[0], clickPos[1], 0, mRenderer);
 
-    // Check if an actor was picked
-    vtkActor* pickedActor = vtkActor::SafeDownCast(picker->GetActor());
-    if (pickedActor)
-    {
-        if(ui->comboBoxFilterTopoDs->currentText() == "Solid"){
-            pickedActor->GetProperty()->SetColor(1, 0, 0);
-        }
+    //double pickedPoint[3];
+    //picker->GetPickPosition(pickedPoint);
+    //// Check if an actor was picked
+    //vtkActor* pickedActor = vtkActor::SafeDownCast(picker->GetActor());
+    //if (pickedActor)
+    //{
+    //    if(ui->comboBoxFilterTopoDs->currentText() != "None"){
+    //        pickedActor->GetProperty()->SetColor(1, 0, 0);
+    //       auto allSelectedShape =  this->vtkWidget->findClosestTopoDS(pickedPoint, ui->comboBoxFilterTopoDs->currentText().toStdString());
+    //       auto allActor = this->vtkWidget->AddShapeToRender(allSelectedShape);           
+    //       for each (auto oneActor in allActor)
+    //       {
+    //           oneActor->GetProperty()->SetColor(1, 1,1);
+    //           break;
+    //       }
+    //    }
 
-    }
-    else
-    {
-        std::cout << "No actor picked!" << std::endl;
-    }
-}
+    //}
+    //else
+    //{
+    //    std::cout << "No actor picked!" << std::endl;
+    //}
+//}
 
 

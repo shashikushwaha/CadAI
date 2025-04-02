@@ -12,10 +12,19 @@
 #include <vtkRenderer.h>
 #include <vtkGenericRenderWindowInteractor.h>
 #include <QVTKInteractor.h>
-#include "VTKWidget.h"
 #include "block.h"
 #include <memory>
 #include <QStandardItemModel>
+
+#include <Aspect_Handle.hxx>
+#include <AIS_InteractiveContext.hxx>
+#include <V3d_Viewer.hxx>
+#include <V3d_View.hxx>
+#include <OpenGl_GraphicDriver.hxx>
+#include <Graphic3d_GraphicDriver.hxx>
+#include <BRepPrimAPI_MakeBox.hxx>
+#include <AIS_Shape.hxx>
+#include "OpenCascadeWidget.h"
 
 
 QT_BEGIN_NAMESPACE
@@ -32,7 +41,7 @@ public:
     CadAI(QWidget *parent = nullptr);
     ~CadAI();
      Ui::CadAI *ui;
-     vtkSmartPointer<vtkRenderWindow> mRenderWindow;
+
 
 
  protected:
@@ -70,12 +79,8 @@ public:
     void on_tableView_activated(const QModelIndex &index);
 
 private:
+    OpenCascadeWidget* openCascadeWidget;
 
-    std::shared_ptr<VTKWidget> vtkWidget;
-    vtkSmartPointer<vtkRenderer> mRenderer;
-    vtkSmartPointer<vtkRenderWindowInteractor> mInteractor;
-    std::map<vtkActor*, TopoDS_Shape> actorShapeMap;
-    vtkSmartPointer<vtkCellPicker> picker;
-    void OnLeftMouseClick();
+
 };
 #endif // CADAI_H

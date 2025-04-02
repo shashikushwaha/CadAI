@@ -2,18 +2,19 @@
 #define POINT_H
 
 #include <memory>
-#include <VTKWidget.h>
-
+#include <vector>
+#include <TopoDS_Shape.hxx>
 
 class Point
 {
 public:
-    Point(std::shared_ptr<VTKWidget> vtkWidget);
+    //Point(std::shared_ptr<VTKWidget> vtkWidget);
+    Point();
     ~Point();
-    void CreatePoint(const double x, const double y, const double z);
+    std::vector<TopoDS_Shape> CreatePoint(const double x, const double y, const double z);
 
 private:
-    std::shared_ptr<VTKWidget> vtkWidget;
+    //std::shared_ptr<VTKWidget> vtkWidget;
 };
 
 #endif // POINT_H
