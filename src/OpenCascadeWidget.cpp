@@ -1,4 +1,5 @@
 #include <windows.h>
+
 #include <OpenGl_Context.hxx>
 #include "OpenCascadeWidget.h"
 #include <Aspect_DisplayConnection.hxx>
@@ -12,6 +13,11 @@
 #include <Geom_Line.hxx>
 #include <BRepTools.hxx>
 #include <STEPControl_Writer.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
+#include <GProp_GProps.hxx>
+#include <StdSelect_BRepOwner.hxx>
+#include <SelectMgr_ViewerSelector.hxx>
 
 namespace
 {
@@ -188,9 +194,10 @@ public:
 };
 
 
-OpenCascadeWidget::OpenCascadeWidget(QWidget* parent)
+OpenCascadeWidget::OpenCascadeWidget(QWidget* parent, QComboBox* comboBox)
     : QOpenGLWidget(parent),
-      myIsCoreProfile(true) {
+      myIsCoreProfile(true),
+    comboBox(comboBox) {
     Handle(Aspect_DisplayConnection) displayConnection = new Aspect_DisplayConnection();
     Handle(OpenGl_GraphicDriver) graphicDriver = new OpenGl_GraphicDriver(displayConnection);
     // lets QOpenGLWidget to manage buffer swap
@@ -205,17 +212,16 @@ OpenCascadeWidget::OpenCascadeWidget(QWidget* parent)
     viewer->SetDefaultBackgroundColor(Quantity_NOC_BLUE4);
     viewer->SetDefaultLights();
     viewer->SetLightOn();
-    viewer->ActivateGrid(Aspect_GT_Rectangular, Aspect_GDM_Lines);
+    //viewer->ActivateGrid(Aspect_GT_Rectangular, Aspect_GDM_Lines);
+  
     // create AIS context
     myContext = new AIS_InteractiveContext(viewer);
-
     myViewCube = new AIS_ViewCube();
+    myViewCube->SetSize(100);
     myViewCube->SetViewAnimation(myViewAnimation);
     myViewCube->SetFixedAnimationLoop(false);
     myViewCube->SetAutoStartAnimation(true);
-    myViewCube->TransformPersistence()->SetOffset2d(Graphic3d_Vec2i(100, 150));
-
-  
+    myViewCube->TransformPersistence()->SetOffset2d(Graphic3d_Vec2i(100, 150));  
 
     // note - window will be created later within initializeGL() callback!
     myView = viewer->CreateView();
@@ -224,6 +230,7 @@ OpenCascadeWidget::OpenCascadeWidget(QWidget* parent)
     myView->ChangeRenderingParams().CollectedStats = (Graphic3d_RenderingParams::PerfCounters)
         (Graphic3d_RenderingParams::PerfCounters_FrameRate
             | Graphic3d_RenderingParams::PerfCounters_Triangles);
+    
     // Qt widget setup
     setMouseTracking(true);
     setBackgroundRole(QPalette::NoRole); // or NoBackground
@@ -298,7 +305,6 @@ void OpenCascadeWidget::initializeGL() {
         aWindow->SetSize(aViewSize.x(), aViewSize.y());
         myView->SetWindow(aWindow, aGlCtx->RenderingContext());
         dumpGlInfo(true, true);
-
         myContext->Display(myViewCube, 0, 0, false);
         
     }
@@ -416,6 +422,7 @@ void OpenCascadeWidget::DisplayShape(std::vector<TopoDS_Shape>& shapes) {
     for (TopoDS_Shape shape : shapes) {
         Handle(AIS_Shape) aShape = new AIS_Shape(shape);
         myContext->Display(aShape, AIS_Shaded, 0, false);
+
     }
     viewer->Redraw();
 }
@@ -453,24 +460,85 @@ void OpenCascadeWidget::keyPressEvent(QKeyEvent* theEvent)
     QOpenGLWidget::keyPressEvent(theEvent);
 }
 
-// ================================================================
-// Function : mousePressEvent
-// Purpose  :
-// ================================================================
+
+
 void OpenCascadeWidget::mousePressEvent(QMouseEvent* theEvent)
 {
     QOpenGLWidget::mousePressEvent(theEvent);
     const Graphic3d_Vec2i aPnt(theEvent->pos().x(), theEvent->pos().y());
     const Aspect_VKeyFlags aFlags = qtMouseModifiers2VKeys(theEvent->modifiers());
-    if (!myView.IsNull()
-        && UpdateMouseButtons(aPnt,
-            qtMouseButtons2VKeys(theEvent->buttons()),
-            aFlags,
-            false))
-    {
+    if (!myView.IsNull() && UpdateMouseButtons(aPnt, qtMouseButtons2VKeys(theEvent->buttons()), aFlags, false))
+    {       
         updateView();
     }
+
+    if (theEvent->button() == Qt::LeftButton) {
+        if (comboBox->currentText().toStdString() != "None")
+        {
+            myContext->MoveTo(aPnt.x(), aPnt.y(), myView, Standard_True);
+            myContext->InitSelected();
+            if (myContext->HasSelectedShape()) {
+                Handle(SelectMgr_EntityOwner) aSelOwner = myContext->SelectedOwner();
+                Handle(StdSelect_BRepOwner)   aBRepOwner = Handle(StdSelect_BRepOwner)::DownCast(aSelOwner);
+                
+                if (!aBRepOwner.IsNull())
+                {
+                    TopoDS_Shape aSubShape = aBRepOwner->Shape();
+                    //Handle(AIS_Shape) aShape = new AIS_Shape(aSubShape);
+                    //Standard_Integer topoDsType = AIS_Shape::SelectionMode(TopAbs_SHAPE);
+                    //if (comboBox->currentText().toStdString() == "Face")
+                    //{
+                    //    topoDsType = AIS_Shape::SelectionMode(TopAbs_FACE);
+                    //}
+                    //else if (comboBox->currentText().toStdString() == "Edge")
+                    //{                        
+                    //    topoDsType = AIS_Shape::SelectionMode(TopAbs_EDGE);
+                    //}
+                    //else if (comboBox->currentText().toStdString() == "Curve")
+                    //{
+                    //    topoDsType = AIS_Shape::SelectionMode(TopAbs_VERTEX);
+                    //}
+                    //else if (comboBox->currentText().toStdString() == "Solid")
+                    //{
+                    //    topoDsType = AIS_Shape::SelectionMode(TopAbs_COMPSOLID);
+                    //}
+                    //myContext->SetSelectionModeActive(aShape, topoDsType, true, AIS_SelectionModesConcurrency_Multiple, false);
+                    //myContext->MoveTo(aPnt.x(), aPnt.y(), myView, Standard_True);
+                    //myContext->SelectDetected(AIS_SelectionScheme_Replace);
+                    //myContext->UpdateCurrentViewer();
+                }
+                 //Handle(AIS_InteractiveObject) picked;
+                 //picked = myContext->DetectedInteractive();
+                 //Handle(AIS_Shape) aShape = Handle(AIS_Shape)::DownCast(picked);
+                 //TopoDS_Shape topShape = aShape->Shape();
+                 //myContext->SetSelectionModeActive(aShape, AIS_Shape::SelectionMode(TopAbs_FACE), true, AIS_SelectionModesConcurrency_Single, false);
+                 //myContext->MoveTo(aNewPos.x(), aNewPos.y(), myView, Standard_True);
+                 //myContext->SelectDetected(AIS_SelectionScheme_Replace);
+                 //myContext->UpdateCurrentViewer();
+            }
+        }
+       
+    }
 }
+
+// ////================================================================
+// ////Function : mousePressEvent
+// ////Purpose  :
+// ////================================================================
+//void OpenCascadeWidget::mousePressEvent(QMouseEvent* theEvent)
+//{
+//    QOpenGLWidget::mousePressEvent(theEvent);
+//    const Graphic3d_Vec2i aPnt(theEvent->pos().x(), theEvent->pos().y());
+//    const Aspect_VKeyFlags aFlags = qtMouseModifiers2VKeys(theEvent->modifiers());
+//    if (!myView.IsNull()
+//        && UpdateMouseButtons(aPnt,
+//            qtMouseButtons2VKeys(theEvent->buttons()),
+//            aFlags,
+//            false))
+//    {
+//        updateView();
+//    }
+//}
 
 // ================================================================
 // Function : mouseReleaseEvent
@@ -505,8 +573,34 @@ void OpenCascadeWidget::mouseMoveEvent(QMouseEvent* theEvent)
             qtMouseModifiers2VKeys(theEvent->modifiers()),
             false))
     {
+        myContext->Deactivate();
+        if (comboBox->currentText().toStdString() == "Face")
+        {
+            myContext->Activate(TopAbs_FACE, Standard_True);
+        }
+        else if (comboBox->currentText().toStdString() == "Edge")
+        {
+            myContext->Activate(TopAbs_SOLID, Standard_True);
+        }
+        else if (comboBox->currentText().toStdString() == "Curve")
+        {
+            myContext->Activate(TopAbs_VERTEX, Standard_True);
+        }
+        else if (comboBox->currentText().toStdString() == "Sheet")
+        {
+            myContext->Activate(TopAbs_SHELL, Standard_True);
+        }
+        else if (comboBox->currentText().toStdString() == "Solid")
+        {
+            myContext->Activate(TopAbs_EDGE, Standard_True);
+        }
+        else
+        {
+            myContext->Activate(TopAbs_COMPOUND, Standard_True);
+        }
         updateView();
-    }
+
+    }    
 }
 
 // ==============================================================================

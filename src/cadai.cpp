@@ -15,13 +15,16 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QMouseEvent>
-#include <vtkCellPicker.h>
-#include <vtkProperty.h>
 #include "OpenCascadeWidget.h"
 #include <WNT_Window.hxx>
 #include <OpenGl_GraphicDriver.hxx>
 #include <Xw_Window.hxx>
 #include <BRepTools.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
+#include <Geom_Plane.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+
 
 
 CadAI::CadAI(QWidget *parent)
@@ -30,9 +33,8 @@ CadAI::CadAI(QWidget *parent)
 {
 
     ui->setupUi(this);
-
     QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
-    this->openCascadeWidget = new OpenCascadeWidget(this);
+    this->openCascadeWidget = new OpenCascadeWidget(this, ui->comboBoxFilterTopoDs);
     //update();
     //qApp->processEvents();
     splitter->addWidget(ui->frame);
@@ -133,6 +135,16 @@ void CadAI::on_actionIntersection_triggered()
 
 }
 
+// ================================================================
+// Function : mouseMoveEvent
+// Purpose  :
+// ================================================================
+//void CadAI::mousePressEvent(QMouseEvent* theEvent)
+//{
+//    this->openCascadeWidget->mousePressEvent(theEvent, this->ui->comboBoxFilterTopoDs->currentText().toStdString());
+//}
+
+
 
 void CadAI::on_actionImport_triggered()
 {
@@ -199,9 +211,21 @@ void CadAI::on_actionBlock_triggered()
         TopoDS_Shape s1 = BRepPrimAPI_MakeBox(p1, blockDimensions[0], blockDimensions[1], blockDimensions[2]);
         std::vector< TopoDS_Shape> shapes;
         shapes.push_back(s1);
-        this->openCascadeWidget->DisplayShape(shapes);
-        //qApp->processEvents();
 
+        //for (TopExp_Explorer exp(s1, TopAbs_FACE); exp.More(); exp.Next()) {
+        //    TopoDS_Face aCurrentFace = TopoDS::Face(exp.Current());
+
+        //    //Recover the geometric plane	
+        //    TopLoc_Location location;
+        //    Handle(Geom_Surface) aGeometricSurface = BRep_Tool::Surface(aCurrentFace, location);
+
+        //    Handle(Geom_Plane) aPlane = Handle(Geom_Plane)::DownCast(aGeometricSurface);
+        //    TopoDS_Face face = BRepBuilderAPI_MakeFace(aPlane->Pln(), -100, 100, -100, 100);
+        //    TopoDS_Shape shape = face;
+        //    shapes.push_back(shape);
+
+        //}
+        this->openCascadeWidget->DisplayShape(shapes);
         ui->statusbar->showMessage("Block Created.");
     }   
 }

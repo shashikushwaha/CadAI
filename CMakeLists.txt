@@ -69,7 +69,7 @@ target_link_libraries(CadAI Qt5::Xml)
 target_link_libraries(CadAI Qt5::Widgets)
 
 # Link with VTK libraries
-target_link_libraries(CadAI ${VTK_LIBRARIES})
+# target_link_libraries(CadAI ${VTK_LIBRARIES})
 
 # Link with OpenCASCADE libraries
 target_link_libraries(CadAI ${OpenCASCADE_LIBRARIES})

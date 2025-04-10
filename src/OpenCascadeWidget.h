@@ -11,6 +11,7 @@
 #include <AIS_ViewController.hxx>
 #include <OcctGlTools.h>
 #include <TopoDS_Shape.hxx>
+#include <QComboBox>
 
 class AIS_ViewCube;
 
@@ -19,7 +20,7 @@ class OpenCascadeWidget : public QOpenGLWidget, public AIS_ViewController
     Q_OBJECT
 
 public:
-    OpenCascadeWidget(QWidget* parent = nullptr);
+    OpenCascadeWidget(QWidget* parent = nullptr, QComboBox* comboBox = nullptr);
     virtual ~OpenCascadeWidget();
     Handle(V3d_Viewer) getViewer() { return viewer; }
     Handle(AIS_InteractiveContext) getContext() { return myContext; }
@@ -27,6 +28,7 @@ public:
     std::vector<TopoDS_Shape> CreateLine();
     std::vector<TopoDS_Shape> OpenBrepFile(const std::string& filePath);
     bool ExportSTEPFile(const std::vector<TopoDS_Shape>& shapes, const std::string& filename);
+    //void mousePressEvent (QMouseEvent* theEvent);
 
 protected:
     void initializeGL() override;
@@ -38,11 +40,10 @@ protected: // user input events
 
     virtual void closeEvent(QCloseEvent* theEvent) override;
     virtual void keyPressEvent(QKeyEvent* theEvent) override;
-    virtual void mousePressEvent(QMouseEvent* theEvent) override;
+    virtual void  mouseMoveEvent(QMouseEvent* theEvent) override;
     virtual void mouseReleaseEvent(QMouseEvent* theEvent) override;
-    virtual void mouseMoveEvent(QMouseEvent* theEvent) override;
+    virtual void mousePressEvent(QMouseEvent* theEvent) override;
     virtual void wheelEvent(QWheelEvent* theEvent) override;
-
     
 
 private:
@@ -57,4 +58,5 @@ private:
     void updateView();
     QString myGlInfo;
     bool myIsCoreProfile;
+    QComboBox* comboBox;
 };

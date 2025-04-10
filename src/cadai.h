@@ -3,19 +3,10 @@
 
 #include <QMainWindow>
 #include <QWidget>
-#include <QVTKOpenGLNativeWidget.h>
 #include <QMouseEvent>
-#include <vtkRenderWindow.h>
-#include <vtkRenderWindowInteractor.h>
-#include <vtkCellPicker.h>
-#include <vtkActor.h>
-#include <vtkRenderer.h>
-#include <vtkGenericRenderWindowInteractor.h>
-#include <QVTKInteractor.h>
 #include "block.h"
 #include <memory>
 #include <QStandardItemModel>
-
 #include <Aspect_Handle.hxx>
 #include <AIS_InteractiveContext.hxx>
 #include <V3d_Viewer.hxx>
@@ -46,6 +37,7 @@ public:
 
  protected:
         // void mousePressEvent(QMouseEvent *event);
+     //virtual void mousePressEvent(QMouseEvent* theEvent) override;
 
  private slots:
     void on_actionUnite_triggered();
