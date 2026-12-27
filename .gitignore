@@ -41,3 +41,13 @@ Debug/
 Release/
 x64/
 x86/
+# Python environment
+/cadai/
+__pycache__/
+*.pyc
+
+/.python/
+/.uv-cache/
+/cadai-python315-backup/
+/cadai-env/
+/.pytest_cache/
