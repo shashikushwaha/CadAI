@@ -2,6 +2,14 @@
 
 CadAI is a Python desktop CAD prototype with parametric features, sketch constraints, dimensions and STEP/BRep exchange.
 
+## CadAI demo
+
+[![Animated CadAI modeling demo](videos/cadai-demo-preview.gif)](videos/cadai-demo.mp4)
+
+[Watch the 13-second demo](videos/cadai-demo.mp4) to see a block, a cylindrical tool and Boolean subtraction in the CadAI viewport.
+
+## Getting started
+
 See the [CadAI User Guide](src/cadai/USER_GUIDE.md) for installation, modeling and troubleshooting. It is also available from **Help → User Guide** in the application.
 
 From PowerShell in the project directory:
